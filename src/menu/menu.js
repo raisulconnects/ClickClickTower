@@ -52,7 +52,7 @@ export default function createMenu(app) {
   const islands = GAMES.map((g) => {
     const island = g.build();
     scene.add(island.group);
-    return { ...island, wobble: 9 };
+    return island;
   });
   const puff = new THREE.SphereGeometry(1, 24, 18);
   const cloudMat = matte('#ffffff', { roughness: 1, emissive: '#cfd6ff', emissiveIntensity: 0.28 });
@@ -79,7 +79,7 @@ export default function createMenu(app) {
     <button type="button" class="arrow next" aria-label="Next game">${icon('M9 5l7 7-7 7')}</button>
     <div class="info">
       <div class="card" aria-live="polite"><h2></h2><p class="line"></p><p class="best"></p></div>
-      <button type="button" class="play"></button>
+      <button type="button" class="play">Play</button>
       <div class="dots" role="group" aria-label="Games">${GAMES.map((g) => `<button type="button" aria-label="${g.name}"><i></i></button>`).join('')}</div>
     </div>`;
   const $ = (s) => root.querySelector(s);
@@ -100,9 +100,8 @@ export default function createMenu(app) {
     const best = app.save.best(g.id);
     $('h2').textContent = g.name;
     $('.line').textContent = g.line;
-    $('.best').textContent = g.soon ? 'Not playable yet' : best ? `Best ${best}` : 'No score yet';
-    play.textContent = g.soon ? 'Coming soon' : 'Play';
-    play.setAttribute('aria-disabled', !!g.soon);
+    $('.best').textContent = best ? `Best ${best}` : 'No score yet';
+    $('.best').classList.toggle('trophy', best > 0);
     prev.setAttribute('aria-disabled', focus === 0);
     next.setAttribute('aria-disabled', focus === LAST);
     dots.forEach((d, i) => d.setAttribute('aria-pressed', i === focus));
@@ -123,19 +122,11 @@ export default function createMenu(app) {
     paint();
   }
 
-  function wobble(i) {
-    islands[i].wobble = 0;
-    islands[i].nudge?.();
-    if (app.audio.ctx) [0, 2, 1].forEach((n, k) => app.audio.tone(330 * (1 + n * 0.25), { at: k * 0.08, dur: 0.16, vol: 0.1, type: 'triangle' }));
-  }
-
   function open() {
     if (openedAt >= 0) return;
-    const g = GAMES[focus];
-    if (g.soon) return wobble(focus);
     openedAt = clock;
     app.audio.start();
-    app.open(g.id);
+    app.open(GAMES[focus].id);
   }
 
   prev.addEventListener('click', () => select(focus - 1));
@@ -207,16 +198,15 @@ export default function createMenu(app) {
       const far = Math.min(1.5, Math.abs(off));
       const g = o.group;
       g.visible = far < 1.5;
-      o.wobble += dt;
-      const w = Math.exp(-o.wobble * 4) * Math.sin(o.wobble * 19);
       g.position.set(off * gap * (off < 0 ? leftGap : 1), Math.sin(clock * 0.9 + i * 2) * 0.22 * life - far * 0.8, -far * 6);
-      g.rotation.set(0, Math.sin(clock * 0.3 + i) * 0.1 * life - off * 0.35, w * 0.12 + Math.sin(clock * 0.7 + i) * 0.012 * life);
-      if (g.visible) o.step(clock, dt);
+      g.rotation.set(0, Math.sin(clock * 0.3 + i) * 0.1 * life - off * 0.35, Math.sin(clock * 0.7 + i) * 0.012 * life);
+      if (g.visible) o.step(clock);
     });
     clouds.forEach(({ c, x, y, z, follow, phase }) => c.position.set(x - pos * follow + Math.sin(clock * 0.12 + phase) * 0.9 * life, y + Math.sin(clock * 0.5 + phase) * 0.2 * life, z));
 
     const p = clamp(pos, 0, LAST), a = Math.min(LAST - 1, Math.floor(p)), t = THREE.MathUtils.smoothstep(p - a, 0, 1);
     uniforms.time.value = clock;
+    uniforms.stars.value = THREE.MathUtils.lerp(GAMES[a].stars ?? 0, GAMES[a + 1].stars ?? 0, t);
     // A small lift halfway keeps peach-to-blue from turning grey.
     const lift = 4 * t * (1 - t) * 0.05;
     [uniforms.top, uniforms.bottom, tint].forEach((u, k) => {
@@ -247,8 +237,13 @@ export default function createMenu(app) {
       islands.forEach((o) => o.refresh?.(app));
       shown = -1;
       paint();
+      layout(); // the text has its real height only now
       // Fetch the games in the background, so opening one never waits for the network.
-      setTimeout(() => { import('../games/tower/tower.js').catch(() => {}); import('../games/helix/helix.js').catch(() => {}); }, 600);
+      setTimeout(() => {
+        import('../games/tower/tower.js').catch(() => {});
+        import('../games/helix/helix.js').catch(() => {});
+        import('../games/merge/merge.js').catch(() => {});
+      }, 600);
     },
     exit() { drag = null; },
     press() {
@@ -289,6 +284,6 @@ export default function createMenu(app) {
       else if (code === 'ArrowRight' || code === 'KeyD') select(focus + 1);
       else open();
     },
-    debug: { get focus() { return focus; }, get pos() { return pos; }, get opening() { return openedAt >= 0; }, get wobble() { return islands[focus].wobble; }, renderer: app.renderer },
+    debug: { get focus() { return focus; }, get pos() { return pos; }, get opening() { return openedAt >= 0; }, renderer: app.renderer },
   };
 }

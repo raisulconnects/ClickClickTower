@@ -4,6 +4,7 @@ const replay = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.
 
 export function createHud() {
   let pips = [];
+  let target = 0, beaten = false; // the best score to beat in this run
   return {
     /** Call from a game's enter(): resets everything for that game. pips = streak needed for fever. */
     setup({ title, pips: count = 0 }) {
@@ -12,6 +13,7 @@ export function createHud() {
       pips = Array.from({ length: count }, () => $('pips').appendChild(document.createElement('i')));
       $('styles').replaceChildren();
       this.clear();
+      this.goal(0);
       this.score(0);
     },
     /** Drops anything temporary: fever, pop-ups and toasts. The shell calls this on every screen change. */
@@ -21,7 +23,30 @@ export function createHud() {
     },
     /** 'ready' | 'play' | 'over' */
     state(state) { document.body.dataset.state = state; },
-    score(n, bump = false) { $('score').textContent = n; if (bump) replay($('score'), 'bump'); },
+    /** Call as a run starts: shows the best score as the one to beat. 0 means there is none yet. */
+    goal(best) {
+      target = best;
+      beaten = false;
+      $('goal').className = best ? 'trophy' : '';
+      $('goal').textContent = best ? `Best ${best}` : '';
+    },
+    /** Returns true at the moment the best score is beaten, so the game can celebrate. */
+    score(n, bump = false) {
+      $('score').textContent = n;
+      if (bump) replay($('score'), 'bump');
+      if (!target || beaten) return false;
+      const left = target - n + 1;
+      if (left > 0) {
+        if (left <= Math.max(5, target * 0.25)) $('goal').textContent = `${left} to beat ${target}`;
+        return false;
+      }
+      beaten = true;
+      $('goal').textContent = 'New best!';
+      $('goal').classList.add('beaten');
+      return true;
+    },
+    /** How far down the screen the score reaches (0..1), so a game can stay clear of it. Only during play. */
+    scoreBottom: () => $('pips').getBoundingClientRect().bottom / innerHeight,
     streak(n) { pips.forEach((p, i) => p.classList.toggle('on', i < n)); },
     /** Fraction of fever time left (0..1), or null when it is off. Cheap to call every frame. */
     fever(left) {
@@ -40,6 +65,7 @@ export function createHud() {
       this.state('ready');
     },
     over({ message, stats, note = '', won = false, hint }) {
+      if (target) $('goal').textContent = `Best ${target}`; // hidden by CSS if it was beaten
       $('message').textContent = message;
       $('stats').textContent = stats;
       $('note').textContent = note;

@@ -109,27 +109,124 @@ function helixIsland() {
   };
 }
 
+// Small painted maps for the planets in the jar: [x, y] run across a 256 x 128 canvas.
+function planetMap(paint) {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 128;
+  const g = c.getContext('2d');
+  const blob = (color, x, y, rx, ry = rx, turn = 0) => {
+    g.fillStyle = color;
+    for (const wrap of [-256, 0, 256]) { // meets itself at the seam
+      g.beginPath();
+      g.ellipse(x + wrap, y, rx, ry, turn, 0, Math.PI * 2);
+      g.fill();
+    }
+  };
+  const band = (color, y, h) => { g.fillStyle = color; g.fillRect(0, y, 256, h); };
+  paint(blob, band);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = THREE.RepeatWrapping;
+  t.anisotropy = 4;
+  return t;
+}
+const PLANETS = {
+  sun: (blob, band) => {
+    band('#ffc23d', 0, 128);
+    [[30, 40, 26, 9], [95, 78, 32, 10], [160, 42, 30, 9], [222, 84, 28, 11], [70, 108, 24, 6], [190, 16, 26, 6]].forEach(([x, y, a, b]) => blob('#ffdc6e', x, y, a, b, 0.2));
+    [[60, 58, 12, 5], [130, 62, 14, 5], [205, 56, 12, 5]].forEach(([x, y, a, b]) => blob('#ff9f2e', x, y, a, b, -0.2));
+  },
+  jupiter: (blob, band) => {
+    band('#f6d9b4', 0, 128);
+    [['#d99a6c', 14, 10], ['#e9b98b', 30, 8], ['#c67f58', 44, 13], ['#fbe8cc', 58, 9], ['#d6946a', 74, 12], ['#eec39a', 92, 7], ['#c98a64', 106, 9]].forEach(([c, y, h]) => band(c, y, h));
+    for (const x of [70, 198]) { blob('#fbe3c6', x, 78, 21, 11); blob('#d8553f', x, 78, 16, 8); }
+  },
+  saturn: (blob, band) => {
+    band('#f5d896', 0, 128);
+    [['#e6bf75', 20, 12], ['#fbe7b5', 42, 10], ['#dfb168', 62, 9], ['#f0cd86', 82, 12], ['#dcae68', 104, 8]].forEach(([c, y, h]) => band(c, y, h));
+  },
+  earth: (blob, band) => {
+    band('#2f8fe6', 0, 128);
+    [[38, 40, 24, 14, 0.4], [54, 74, 11, 20, -0.3], [118, 44, 15, 10, 0], [128, 70, 14, 20, 0.15], [178, 38, 34, 15, 0.1], [214, 80, 14, 9, 0]].forEach((a) => blob('#57c96b', ...a));
+    [[128, 48, 12, 5, 0], [186, 48, 14, 5, 0]].forEach((a) => blob('#e4d27a', ...a));
+    band('#f4fbff', 0, 11);
+    band('#f4fbff', 118, 10);
+    [[80, 30, 20, 3], [150, 58, 22, 3], [30, 92, 24, 3], [226, 60, 20, 3], [100, 96, 20, 3]].forEach((a) => blob('#ffffff', ...a));
+  },
+  mars: (blob, band) => {
+    band('#e8694a', 0, 128);
+    [[40, 60, 30, 10, 0.2], [120, 76, 34, 9, -0.2], [200, 50, 30, 12, 0.1]].forEach((a) => blob('#b9452f', ...a));
+    [[80, 36, 16, 6, 0], [168, 92, 20, 6, 0]].forEach((a) => blob('#f79a72', ...a));
+    band('#fff3ea', 0, 9);
+  },
+  moon: (blob, band) => {
+    band('#e3e2ee', 0, 128);
+    [[30, 50, 14], [74, 84, 10], [110, 38, 12], [150, 74, 16], [196, 44, 10], [226, 90, 13], [92, 58, 6], [180, 100, 7]].forEach(([x, y, r]) => { blob('#f6f5fc', x + 1.5, y + 1.5, r + 1.5); blob('#b9b7cc', x, y, r); });
+  },
+};
+
 function mergeIsland() {
   const group = base({
-    ground: '#ffd08f', rock: '#d98aa6', plaza: '#fff4e2', leaves: ['#ff9aa8', '#ffb978', '#c9a0f2', '#8edcc0'],
-    trees: [[-3.8, 1.2, 0.46], [3.7, 1.5, 0.5], [3.5, -2, 0.6], [-3.3, -2.3, 0.62], [-0.6, -4.1, 0.46], [3, 2.9, 0.32]],
+    ground: '#d9cdf4', rock: '#7d5cb8', plaza: '#f7f0ff', leaves: ['#74ddd0', '#ff9fcf', '#8fb4ff', '#ffc987'],
+    trees: [[-3.8, 1.2, 0.46], [3.7, 1.5, 0.5], [3.5, -2, 0.6], [-3.3, -2.3, 0.62], [-0.6, -4.1, 0.46]],
   });
+  // A lunar garden: shallow craters around the jar.
+  const dip = matte('#b9a8e2'), lip = matte('#e8dffb');
+  const lipGeo = new THREE.TorusGeometry(1, 0.16, 12, 40).rotateX(Math.PI / 2), dipGeo = new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2);
+  for (const [x, z, r] of [[-2.6, 3.3, 0.5], [2.4, 3.6, 0.34], [0.4, 4.25, 0.36], [-4.5, -0.4, 0.3], [4.4, -0.3, 0.36]]) {
+    add(group, lipGeo, lip, x, 0, z, [r, r * 0.6, r]);
+    add(group, dipGeo, dip, x, 0.012, z, r).castShadow = false;
+  }
+
   const jar = new THREE.Group();
   jar.position.y = 0.12;
   group.add(jar);
-  const gloss = (hue) => new THREE.MeshPhysicalMaterial({ color: oklch(0.75, 0.15, hue), roughness: 0.3, clearcoat: 0.8, clearcoatRoughness: 0.15 });
-  // [x, y, z, radius, hue]
-  const balls = [[-0.72, 1.05, 0.15, 0.95, 20], [0.95, 0.78, 0.35, 0.68, 250], [0.45, 0.66, -0.95, 0.56, 90], [0.25, 0.42, 1.35, 0.34, 160],
-    [0.55, 2.0, -0.05, 0.72, 320], [-0.75, 2.42, -0.35, 0.5, 195], [-0.45, 2.3, 0.85, 0.42, 65], [1.3, 1.75, 0.95, 0.36, 130], [0.35, 3.05, 0.35, 0.4, 280], [-0.3, 3.1, -0.25, 0.32, 10]]
-    .map(([x, y, z, s, hue]) => {
-      const m = add(jar, ball, gloss(hue), x, y, z, s);
-      m.userData.y = y;
-      return m;
-    });
-  const ink = matte('#4a2a5a', { roughness: 0.35 });
-  for (const i of [0, 1, 4]) for (const side of [-1, 1]) add(balls[i], ball, ink, side * 0.27, 0.16, 0.93, [0.075, 0.11, 0.06]).castShadow = false;
+  const skins = Object.fromEntries(Object.entries(PLANETS).map(([name, paint]) => {
+    const map = planetMap(paint);
+    const glow = name === 'sun' ? { color: '#6a6a6a', emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 1, clearcoat: 0 } : {};
+    return [name, new THREE.MeshPhysicalMaterial({ map, roughness: 0.5, clearcoat: 0.45, clearcoatRoughness: 0.3, ...glow })];
+  }));
+  const planet = (name, x, y, z, r, tilt = 0.2) => {
+    const holder = new THREE.Group();
+    holder.position.set(x, y, z);
+    holder.rotation.z = tilt;
+    holder.scale.setScalar(r);
+    holder.userData.y = y;
+    jar.add(holder);
+    const globe = add(holder, ball, skins[name]);
+    return { holder, globe, r };
+  };
+  const planets = [
+    planet('sun', -0.85, 1.1, -0.1, 0.98), planet('jupiter', 0.95, 0.9, 0.35, 0.8, 0.12), planet('saturn', 0.4, 2.42, -0.2, 0.58, 0),
+    planet('earth', 0.02, 0.56, 1.36, 0.52, 0.35), planet('mars', -0.98, 2.5, 0.55, 0.4), planet('moon', 1.4, 2.0, 0.78, 0.29),
+  ];
+  const halo = document.createElement('canvas');
+  halo.width = halo.height = 128;
+  const pen = halo.getContext('2d');
+  const fade = pen.createRadialGradient(64, 64, 40, 64, 64, 64);
+  fade.addColorStop(0, 'rgb(255 196 84 / .75)');
+  fade.addColorStop(1, 'rgb(255 160 60 / 0)');
+  pen.fillStyle = fade;
+  pen.fillRect(0, 0, 128, 128);
+  const haloMap = new THREE.CanvasTexture(halo);
+  haloMap.colorSpace = THREE.SRGBColorSpace;
+  const glare = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloMap, transparent: true, depthWrite: false, toneMapped: false }));
+  glare.scale.setScalar(2.8);
+  planets[0].holder.add(glare);
+  const saturn = planets[2].holder;
+  const ring = add(saturn, new THREE.RingGeometry(1.25, 1.8, 72), matte('#ffe2a8', { side: THREE.DoubleSide, emissive: '#d9a45c', emissiveIntensity: 0.3 }));
+  ring.rotation.set(-1.15, 0.32, 0); // tipped towards the viewer
+  ring.castShadow = false;
+
+  // Now and then two little moons drift together and pop into a Mars.
+  const pair = [planet('moon', 0, 3.5, 0.2, 0.26), planet('moon', 0, 3.5, 0.2, 0.26)];
+  const merged = planet('mars', 0, 3.5, 0.2, 0.36);
+  const flash = add(jar, new THREE.TorusGeometry(1, 0.05, 10, 48), new THREE.MeshBasicMaterial({ color: '#fff3d6', transparent: true, depthWrite: false, toneMapped: false }), 0, 3.5, 0.2);
+  flash.castShadow = flash.receiveShadow = false;
+
   const glass = new THREE.MeshPhysicalMaterial({
-    color: '#eaf6ff', roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide,
+    color: '#eaf6ff', roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide,
   });
   const wall = new THREE.SplineCurve([[1.7, 0.02], [2.02, 0.22], [2.1, 0.7], [2.1, 3], [1.98, 3.55], [1.72, 3.85], [1.74, 4.05]].map(([x, y]) => new THREE.Vector2(x, y)));
   const shell = add(jar, new THREE.LatheGeometry(wall.getPoints(40), 72), glass);
@@ -138,17 +235,32 @@ function mergeIsland() {
   const rim = add(jar, new THREE.TorusGeometry(1.76, 0.1, 16, 72), matte('#ffffff', { roughness: 0.25, transparent: true, opacity: 0.8 }), 0, 4.08);
   rim.rotation.x = Math.PI / 2;
   rim.castShadow = false;
-  let hop = 9;
+
+  const LOOP = 5, POP = 2.4; // seconds
+  const size = ({ holder, r }, k) => { holder.visible = k > 0.01; holder.scale.setScalar(r * Math.max(k, 0.01)); };
   return {
     group,
-    nudge() { hop = 0; },
-    step(t, dt) {
-      hop += dt;
-      balls.forEach((m, i) => {
-        const p = hop * 2.1 - i * 0.06;
-        m.position.y = m.userData.y + (p > 0 && p < 1 ? Math.sin(p * Math.PI) * 0.45 * (m.userData.y / 3) : 0);
-        m.rotation.z = Math.sin(t * 0.8 + i) * 0.1;
+    step(t) {
+      planets.forEach(({ holder, globe }, i) => {
+        globe.rotation.y = t * (0.35 - i * 0.03) + i;
+        holder.position.y = holder.userData.y + Math.sin(t * 1.1 + i * 1.9) * 0.035;
       });
+      const p = t % LOOP;
+      const near = THREE.MathUtils.smoothstep(p, 0.9, POP) ** 2;
+      pair.forEach((m, i) => {
+        m.holder.position.x = (i ? 1 : -1) * (0.95 - near * 0.7);
+        m.globe.rotation.y = (i ? -1 : 1) * t;
+        size(m, p < POP ? THREE.MathUtils.smoothstep(p, 0, 0.5) : 0);
+      });
+      const since = p - POP;
+      merged.globe.rotation.y = t;
+      size(merged, since < 0 ? 0 : (1 - Math.exp(-since * 14) * Math.cos(since * 20)) * (1 - THREE.MathUtils.smoothstep(p, LOOP - 0.5, LOOP)));
+      const f = since / 0.5;
+      flash.visible = f > 0 && f < 1;
+      if (flash.visible) {
+        flash.scale.setScalar(0.35 + f * 0.75);
+        flash.material.opacity = (1 - f) ** 1.5;
+      }
     },
   };
 }
@@ -156,5 +268,5 @@ function mergeIsland() {
 export const GAMES = [
   { id: 'tower', name: 'Click Click Tower', line: 'Drop each block right on the one below.', sky: ['#7f86ee', '#ffc4a3'], tint: '#e0527a', build: towerIsland },
   { id: 'helix', name: 'Helix Drop', line: 'Turn the tower so the ball falls through the gaps.', sky: ['#3f8fea', '#b5dcff'], tint: '#2b6fd6', build: helixIsland },
-  { id: 'merge', name: 'Merge Drop', line: 'Drop matching balls together to grow bigger ones.', sky: ['#a266dd', '#ffadc4'], tint: '#b0429f', soon: true, build: mergeIsland },
+  { id: 'merge', name: 'Merge Drop', line: 'Drop matching planets together to grow bigger ones.', sky: ['#5b48c8', '#f29bd6'], tint: '#8b3bb0', stars: 0.9, build: mergeIsland },
 ];

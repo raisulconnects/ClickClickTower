@@ -19,6 +19,13 @@ export function loadSave() {
     persist,
     /** The live section for one game, with defaults filled in. */
     game: (id, defaults) => (data.games[id] = { ...defaults, ...data.games[id] }),
+    /** Call whenever the score rises, so leaving mid-run never loses a record. */
+    record(id, score) {
+      const game = data.games[id];
+      if (score <= game.best) return;
+      game.best = score;
+      persist();
+    },
     best: (id) => data.games[id]?.best ?? 0,
   };
 }
@@ -30,5 +37,5 @@ export function resultMessage(score, best) {
   const gap = best - score;
   if (gap < 0) return best ? 'New best score!' : 'Great first run!';
   if (gap === 0) return 'You matched your best!';
-  return gap <= Math.max(5, best * 0.25) ? `Just ${plural(gap, 'point')} from your best!` : `Your best is ${best}`;
+  return gap <= Math.max(5, best * 0.25) ? `Just ${plural(gap, 'point')} from your best!` : `${plural(gap, 'point')} from your best`;
 }

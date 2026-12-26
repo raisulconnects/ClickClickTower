@@ -51,6 +51,7 @@ export default function createHelix(app) {
     state = 'play';
     audio.mood('play');
     audio.start();
+    hud.goal(save.best);
     hud.score(0);
     hud.streak(0);
     hud.state('play');
@@ -90,7 +91,8 @@ export default function createHelix(app) {
         fx.burst(spot, top, color, 6, 0.8);
         if (e.combo >= 2) hud.pop(`Combo ×${e.combo}`);
       }
-      hud.score(sim.score, true);
+      if (hud.score(sim.score, true)) audio.record();
+      app.save.record('helix', sim.score);
       hud.streak(sim.streak);
       milestones(top);
     } else if (e.type === 'fever') {
@@ -124,7 +126,6 @@ export default function createHelix(app) {
     overAt = performance.now();
     kick = 1;
     fx.burst(spot, top + 0.15, ball.color, 45, 1.3);
-    save.best = Math.max(save.best, sim.score);
     save.bestDepth = Math.max(save.bestDepth, sim.next);
     app.save.persist();
     audio.over();

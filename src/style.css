@@ -40,7 +40,16 @@ h1 { font-size: clamp(52px, 9.500vh, 104px); line-height: 1; font-weight: 650; l
 
 footer { inset: auto env(safe-area-inset-right) max(20px, env(safe-area-inset-bottom)) env(safe-area-inset-left); text-align: center; }
 #hint { font-size: 27px; font-weight: 600; text-shadow: 0 0 14px rgb(40 24 90 / .6), 0 1px 4px rgb(40 24 90 / .6); animation: breathe 2s ease-in-out infinite; }
-#best, #note { font-size: 17px; font-weight: 500; }
+#note { font-size: 17px; font-weight: 500; }
+#best { font-size: 22px; font-weight: 650; }
+#best:empty, #goal:empty { display: none; }
+#goal { font-size: 20px; line-height: 1.2; font-weight: 600; font-variant-numeric: tabular-nums; }
+#goal.beaten { color: #ffe27a; font-weight: 650; animation: beaten .7s cubic-bezier(.2, 1.6, .4, 1); }
+.trophy::before {
+  content: ''; display: inline-block; width: 1.05em; height: 1.05em; margin-right: .35em; vertical-align: -.17em; background: #ffd75e;
+  -webkit-mask: var(--trophy) center / contain no-repeat; mask: var(--trophy) center / contain no-repeat;
+  --trophy: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 3h12v2h3v3a5 5 0 0 1-4.600 5A6 6 0 0 1 13 15.900V18h3a1 1 0 0 1 1 1v2H7v-2a1 1 0 0 1 1-1h3v-2.100A6 6 0 0 1 7.600 13 5 5 0 0 1 3 8V5h3zm0 4H5v1a3 3 0 0 0 1.300 2.500A9 9 0 0 1 6 8zm12 0v1a9 9 0 0 1-.3 2.500A3 3 0 0 0 19 8V7z'/%3E%3C/svg%3E");
+}
 #note { margin-top: 4px; min-height: 1.3em; }
 #note.won { font-size: 21px; font-weight: 650; }
 #styles { display: flex; justify-content: center; gap: 4px; margin-top: 14px; padding: 0 8px; }
@@ -62,6 +71,7 @@ footer { inset: auto env(safe-area-inset-right) max(20px, env(safe-area-inset-bo
 #toast span { font-size: 19px; font-weight: 500; }
 #toast.show { animation: toast 2.4s both; }
 body:not([data-state=play]) #toast { bottom: 46%; }
+[data-screen=merge][data-state=play] #toast { top: 44%; bottom: auto; } /* clear of the pile */
 
 #home { position: fixed; z-index: 2; top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); }
 #veil { position: fixed; inset: 0; z-index: 5; background: #8f8df0; opacity: 0; pointer-events: none; transition: opacity .2s; }
@@ -70,10 +80,11 @@ body:not([data-state=play]) #toast { bottom: 46%; }
 [data-screen=menu] #menu { display: block; }
 [data-screen=''] :is(header, main, footer, #home), [data-screen=menu] :is(main, footer, #home, #pop) { display: none; }
 
-[data-state=ready] :is(#hud, #result, #note), [data-state=play] :is(h1, #result, footer), [data-state=over] :is(h1, #pips, #pop, #best) { display: none; }
+[data-state=ready] :is(#hud, #result, #note), [data-state=play] :is(h1, #result, footer), [data-state=over] :is(h1, #pips, #pop, #best, #goal.beaten) { display: none; }
 [data-state=over] main, [data-state=over] footer, [data-state=ready] footer { animation: rise .45s cubic-bezier(.2, .9, .3, 1) both; }
 
 @keyframes bump { 35% { transform: scale(1.13); } }
+@keyframes beaten { 0% { transform: scale(.6); } 45% { transform: scale(1.35); } }
 @keyframes pop { 0% { opacity: 0; transform: translateY(18px) scale(.8); } 22%, 60% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-26px); } }
 @keyframes toast { 0% { opacity: 0; transform: translateY(14px); } 14%, 74% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 @keyframes track { 0%, 100% { opacity: 0; } 12%, 75% { opacity: 1; } }
@@ -95,7 +106,7 @@ body:not([data-state=play]) #toast { bottom: 46%; }
   h1 { font-size: 40px; }
   #pips { margin-top: 6px; }
   #message { margin-top: 0; }
-  #stats, #best, #note { font-size: 16px; }
+  #stats, #best, #note, #goal { font-size: 16px; }
   #score { font-size: 56px; }
   /* Little height: text goes bottom left and styles bottom right, clear of the game. */
   footer {

@@ -12,6 +12,7 @@ const SCREENS = {
   menu: () => import('./menu/menu.js'),
   tower: () => import('./games/tower/tower.js'),
   helix: () => import('./games/helix/helix.js'),
+  merge: () => import('./games/merge/merge.js'),
 };
 
 const $ = (id) => document.getElementById(id);
@@ -117,6 +118,8 @@ addEventListener('pointerdown', (e) => {
   current.press?.(e);
 });
 addEventListener('pointermove', (e) => {
+  // A mouse can aim without a button held down.
+  if (!pointer && e.pointerType === 'mouse' && !e.buttons && ready() && !e.target.closest?.('button')) current.hover?.(e);
   if (!pointer || e.pointerId !== pointer.id) return;
   const dx = e.clientX - pointer.x, dy = e.clientY - pointer.y;
   pointer.x = e.clientX;

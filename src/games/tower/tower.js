@@ -100,6 +100,7 @@ export default function createTower(app) {
     state = 'play';
     audio.mood('play');
     audio.start();
+    hud.goal(save.best);
     hud.score(0);
     hud.streak(0);
     hud.state('play');
@@ -152,6 +153,7 @@ export default function createTower(app) {
       audio.slice(lost);
     }
     score += inFever() ? 2 : 1;
+    app.save.record('tower', score);
 
     if (!passedRecord && startBestHeight >= 5 && height() > startBestHeight) {
       passedRecord = true;
@@ -167,7 +169,7 @@ export default function createTower(app) {
       hud.toast(CHAPTERS[c].name, `${CHAPTERS[c].at} blocks high`);
     }
     spawn();
-    hud.score(score, true);
+    if (hud.score(score, true)) audio.record();
     hud.streak(streak);
   }
 
@@ -177,7 +179,6 @@ export default function createTower(app) {
     recordLine.visible = false;
     const h = height();
     const unlocked = STYLES.filter((s) => s.unlock > save.bestHeight && s.unlock <= h);
-    save.best = Math.max(save.best, score);
     save.bestHeight = Math.max(save.bestHeight, h);
     app.save.persist();
     audio.over();

@@ -34,6 +34,15 @@ test('game sections keep saved values, gain defaults and stay live', () => {
     assert.equal(save.best('unknown'), 0);
   });
 });
+test('a record is written straight away, and a lower score never replaces it', () => {
+  withStorage({}, (store) => {
+    const save = loadSave();
+    save.game('merge', { best: 0 });
+    save.record('merge', 40);
+    save.record('merge', 25);
+    assert.equal(JSON.parse(store.get('click-click-arcade')).games.merge.best, 40);
+  });
+});
 test('broken or blocked storage starts fresh instead of crashing', () => {
   for (const bad of ['{oops', 'null', '7', '{"games":null}']) {
     withStorage({ 'click-click-arcade': bad }, () => assert.deepEqual(loadSave().data, { music: true, sound: true, games: {} }));
@@ -47,6 +56,6 @@ test('result messages', () => {
   assert.equal(resultMessage(31, 30), 'New best score!');
   assert.equal(resultMessage(30, 30), 'You matched your best!');
   assert.equal(resultMessage(29, 30), 'Just 1 point from your best!');
-  assert.equal(resultMessage(10, 100), 'Your best is 100');
+  assert.equal(resultMessage(10, 100), '90 points from your best');
   assert.equal(plural(2, 'block'), '2 blocks');
 });
