@@ -10,7 +10,8 @@ const MUSIC_LEVEL = 0.5;
 // Pentatonic on F, which is in tune with every track that does not set its own root.
 const SCALE = [0, 2, 4, 7, 9];
 let root = 349.23;
-const note = (i) => root * 2 ** (Math.floor(i / 5) + SCALE[i % 5] / 12);
+/** i-th step of the scale that fits the current song (0 = low, 5 = an octave up). */
+export const note = (i) => root * 2 ** (Math.floor(i / 5) + SCALE[i % 5] / 12);
 
 export class GameAudio {
   constructor(settings) {

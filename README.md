@@ -1,19 +1,35 @@
-# Click Click Tower
+# Click Click Arcade
 
-A colourful 3D stacking game for the browser. Drop each block carefully onto the one below: whatever hangs over the edge gets sliced off, and the next block is only as big as what's left. Miss completely and the run is over.
+Quick, colourful one-touch games on floating islands, made for the browser on desktop and phones. Swipe between islands and tap one to play.
 
-![Fever mode at golden hour, glass blocks among the stars, and the end screen](docs/screenshots.jpg)
+**Play it: https://raisulconnects.github.io/ClickClickTower/**
 
-## How to play
+![The island menu, Click Click Tower and Helix Drop](docs/screenshots.jpg)
 
-Click, tap, or press Space or Enter to drop the block.
+## The games
 
-- **Perfect drops** snap into place and play a rising melody. From the 5th in a row, your block grows back a little each time.
-- **Fever** starts at 7 perfects in a row and doubles your points. Each further perfect refills its 8-second timer.
-- **The sky changes as you climb:** Sunrise, Above the clouds (15 blocks), Golden hour (32), Dusk (50), Among the stars (70) and Aurora (100).
-- **Block styles** unlock with your tallest tower: Satin (from the start), Candy (10), Terrazzo (25), Marble (40), Glass (60) and Metal (90).
+### Click Click Tower
 
-Your best score, tallest tower and settings are saved in the browser.
+Drop each block onto the one below. Whatever hangs over the edge gets sliced off, and the next block is only as big as what's left. Miss completely and the run is over.
+
+- **Controls:** click, tap, Space or Enter.
+- **Perfect drops** play a rising melody. From the 5th in a row, your block grows back a little each time.
+- **Fever** starts at 7 perfects in a row and doubles your points for 8 seconds. Each further perfect refills the timer.
+- **Block styles** unlock with your tallest tower: Candy (10 blocks), Terrazzo (25), Marble (40), Glass (60) and Metal (90).
+
+### Helix Drop
+
+Turn the tower so the bouncing ball falls through the gaps. Landing on a spiked piece ends the run.
+
+- **Controls:** drag left or right anywhere, or hold the arrow keys (or A and D).
+- **Combos:** each floor passed in a single fall is worth more than the last, up to 10 points. After 3 or more, the ball smashes the platform it lands on, spikes included.
+- **Fever** starts after 7 floors without lingering and doubles your points for 8 seconds. Bouncing 3 times on one floor resets the count.
+
+### Merge Drop
+
+Coming soon.
+
+In both games the scenery changes the further you get. Best scores and settings are saved in the browser.
 
 ## Run it
 
@@ -29,20 +45,25 @@ Then open the address it prints.
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Starts the development server |
-| `npm test` | Tests the game rules |
-| `npm run build` | Builds the game into `dist/` |
-| `npm run preview` | Serves the built game locally |
+| `npm test` | Tests the game rules and saved scores |
+| `npm run build` | Builds the arcade into `dist/` |
+| `npm run preview` | Serves the built arcade locally |
 
 ## Code
 
-| File | What's in it |
+| Path | What's in it |
 | --- | --- |
-| `src/core.js` | Game rules: slicing, perfects, growth, speed. Start here to tune difficulty |
-| `src/main.js` | Game loop, input, camera and interface |
-| `src/blocks.js` | Block colours, textures and unlockable styles |
-| `src/world.js` | Sky, island, clouds, balloons and planets |
-| `src/effects.js` | Falling pieces, glow rings and sparks |
-| `src/audio.js` | Sound effects and music playlist |
+| `src/main.js` | The arcade shell: rendering, input, sound buttons and switching screens |
+| `src/menu/` | The floating islands menu |
+| `src/games/tower/` | Click Click Tower |
+| `src/games/helix/` | Helix Drop |
+| `src/shared/` | Score display, saved data, music and sound, sparks and glow rings |
+
+Each game keeps its rules in its own `core.js`, separate from the graphics. Start there to tune difficulty.
+
+### Adding a game
+
+Create `src/games/<id>/<id>.js` with a default export `create(app)`. It returns a `scene`, a `camera` and `step(dt)`, plus any of `enter`, `exit`, `resize(aspect)`, `press`, `drag(dx, dy)`, `release` and `key(code, down)`. Then add it to `SCREENS` in `src/main.js` and give it an island in `src/menu/islands.js`.
 
 Built with [three.js](https://threejs.org) and [Vite](https://vite.dev).
 

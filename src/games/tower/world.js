@@ -15,7 +15,7 @@ export const CHAPTERS = [
   sunC: new THREE.Color(c.sun), ambientC: new THREE.Color(c.ambient),
 }));
 
-const skyShader = {
+export const skyShader = {
   vertexShader: 'varying vec2 vUv; void main(){ vUv = position.xy*.5+.5; gl_Position = vec4(position.xy, 1., 1.); }',
   fragmentShader: `
     precision highp float;
@@ -54,7 +54,7 @@ const skyShader = {
     }`,
 };
 
-const matte = (color, extra) => new THREE.MeshStandardMaterial({ color, roughness: 0.75, ...extra });
+export const matte = (color, extra) => new THREE.MeshStandardMaterial({ color, roughness: 0.75, ...extra });
 
 export class World {
   constructor(scene) {

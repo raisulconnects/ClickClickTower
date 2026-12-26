@@ -16,33 +16,33 @@ header {
   top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right));
   display: flex; align-items: center; gap: 8px; z-index: 2;
 }
-header button { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: rgb(60 40 120 / .2); transition: background .2s, opacity .2s; }
-header button:hover { background: rgb(60 40 120 / .38); }
+header button, #home { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: rgb(60 40 120 / .2); transition: background .2s, opacity .2s; }
+header button:hover, #home:hover { background: rgb(60 40 120 / .38); }
 header button[aria-pressed=false] { opacity: .42; }
-header svg { width: 24px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+header svg, #home svg { width: 24px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 #track { font-size: 15px; font-weight: 500; opacity: 0; }
 #track.show { animation: track 4s both; }
 
-main { inset: max(6vh, 58px) 16px auto; text-align: center; }
-h1 { font-size: clamp(52px, 9.500vh, 104px); line-height: .92; font-weight: 650; letter-spacing: -.02em; }
+main { inset: calc(env(safe-area-inset-top) + max(6vh, 72px)) 16px auto; text-align: center; }
+h1 { font-size: clamp(52px, 9.500vh, 104px); line-height: 1; font-weight: 650; letter-spacing: -.02em; }
 #score { font-size: clamp(76px, 13vh, 132px); line-height: 1; font-weight: 600; font-variant-numeric: tabular-nums; }
 #score.bump { animation: bump .28s cubic-bezier(.2, .9, .3, 1); }
-#pips { position: relative; display: flex; justify-content: center; gap: 7px; height: 9px; margin-top: 8px; }
+#pips { position: relative; display: flex; justify-content: center; gap: 7px; height: 9px; margin-top: 14px; }
 #pips i { width: 9px; height: 9px; border-radius: 9px; background: rgb(255 255 255 / .32); transition: background .2s, transform .3s cubic-bezier(.2, 1.8, .4, 1); }
 #pips i.on { background: #fff; transform: scale(1.25); }
 .fever #pips i { opacity: 0; }
-.fever #pips::after {
-  content: ''; position: absolute; top: 0; width: 170px; height: 9px; border-radius: 9px;
-  background: linear-gradient(#fff, #fff) left / calc(var(--left, 1) * 100%) 100% no-repeat, rgb(255 255 255 / .3);
-}
-#message { font-size: clamp(23px, 3.400vh, 32px); font-weight: 600; margin-top: 6px; }
+/* Two flat bars: a gradient here stalls the page for a moment when it first paints. */
+.fever #pips::before, .fever #pips::after { content: ''; position: absolute; top: 0; left: calc(50% - 85px); height: 9px; border-radius: 9px; background: #fff; }
+.fever #pips::before { width: 170px; opacity: .3; }
+.fever #pips::after { width: calc(170px * var(--left, 1)); }
+#message { font-size: clamp(23px, 3.400vh, 32px); font-weight: 600; margin-top: 10px; }
 #stats { font-size: 18px; font-weight: 500; margin-top: 4px; }
 
-footer { inset: auto 0 max(20px, env(safe-area-inset-bottom)); text-align: center; }
-#hint { font-size: 27px; font-weight: 600; animation: breathe 2s ease-in-out infinite; }
-#best, #unlock { font-size: 17px; font-weight: 500; }
-#unlock { margin-top: 4px; min-height: 1.3em; }
-#unlock.won { font-size: 21px; font-weight: 650; }
+footer { inset: auto env(safe-area-inset-right) max(20px, env(safe-area-inset-bottom)) env(safe-area-inset-left); text-align: center; }
+#hint { font-size: 27px; font-weight: 600; text-shadow: 0 0 14px rgb(40 24 90 / .6), 0 1px 4px rgb(40 24 90 / .6); animation: breathe 2s ease-in-out infinite; }
+#best, #note { font-size: 17px; font-weight: 500; }
+#note { margin-top: 4px; min-height: 1.3em; }
+#note.won { font-size: 21px; font-weight: 650; }
 #styles { display: flex; justify-content: center; gap: 4px; margin-top: 14px; padding: 0 8px; }
 #styles button { width: 84px; padding: 8px 0; border-radius: 16px; font-size: 14px; font-weight: 500; display: grid; justify-items: center; gap: 6px; transition: background .2s; }
 #styles button:hover { background: rgb(255 255 255 / .14); }
@@ -63,14 +63,21 @@ footer { inset: auto 0 max(20px, env(safe-area-inset-bottom)); text-align: cente
 #toast.show { animation: toast 2.4s both; }
 body:not([data-state=play]) #toast { bottom: 46%; }
 
-[data-state=menu] :is(#hud, #result, #unlock), [data-state=play] :is(h1, #result, footer), [data-state=over] :is(h1, #pips, #pop, #best) { display: none; }
-[data-state=over] main, [data-state=over] footer, [data-state=menu] footer { animation: rise .45s cubic-bezier(.2, .9, .3, 1) both; }
+#home { position: fixed; z-index: 2; top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); }
+#veil { position: fixed; inset: 0; z-index: 5; background: #8f8df0; opacity: 0; pointer-events: none; transition: opacity .2s; }
+.veiled #veil { opacity: 1; }
+#menu { display: none; }
+[data-screen=menu] #menu { display: block; }
+[data-screen=''] :is(header, main, footer, #home), [data-screen=menu] :is(main, footer, #home, #pop) { display: none; }
+
+[data-state=ready] :is(#hud, #result, #note), [data-state=play] :is(h1, #result, footer), [data-state=over] :is(h1, #pips, #pop, #best) { display: none; }
+[data-state=over] main, [data-state=over] footer, [data-state=ready] footer { animation: rise .45s cubic-bezier(.2, .9, .3, 1) both; }
 
 @keyframes bump { 35% { transform: scale(1.13); } }
 @keyframes pop { 0% { opacity: 0; transform: translateY(18px) scale(.8); } 22%, 60% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-26px); } }
 @keyframes toast { 0% { opacity: 0; transform: translateY(14px); } 14%, 74% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 @keyframes track { 0%, 100% { opacity: 0; } 12%, 75% { opacity: 1; } }
-@keyframes breathe { 50% { opacity: .6; } }
+@keyframes breathe { 50% { opacity: .8; } }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
 
 @media (max-width: 560px) {
@@ -78,12 +85,27 @@ body:not([data-state=play]) #toast { bottom: 46%; }
   #styles button { flex: 1; min-width: 0; font-size: 12.500px; }
   .swatch { width: 34px; height: 34px; }
 }
+@media (max-width: 379px) {
+  #track { display: none; }
+  h1 { font-size: 46px; }
+}
 @media (max-height: 520px) {
-  main { top: 10px; }
+  main { top: calc(env(safe-area-inset-top) + 10px); }
   h1 br { display: none; }
   h1 { font-size: 40px; }
+  #pips { margin-top: 6px; }
+  #message { margin-top: 0; }
+  #stats, #best, #note { font-size: 16px; }
   #score { font-size: 56px; }
-  #styles { margin-top: 4px; }
+  /* Little height: text goes bottom left and styles bottom right, clear of the game. */
+  footer {
+    display: grid; grid-template-columns: 1fr auto; align-items: end; text-align: left; bottom: max(12px, env(safe-area-inset-bottom));
+    left: max(16px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right));
+  }
+  #hint { font-size: 24px; }
+  #styles { grid-area: 1 / 2 / span 3; margin: 0; padding: 0; gap: 0; }
+  #styles button { flex: none; width: 50px; font-size: 12px; }
+  #toast { bottom: 6%; }
   .swatch { width: 26px; height: 26px; }
 }
 @media (prefers-reduced-motion: reduce) { #hint { animation: none; } }

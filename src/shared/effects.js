@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 
 const MAX = 220;
+const ringMaterial = (color) => new THREE.MeshBasicMaterial({
+  color, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+
 export class Effects {
   constructor(scene) {
     this.scene = scene;
@@ -13,6 +16,10 @@ export class Effects {
     this.mesh.setColorAt(0, new THREE.Color());
     scene.add(this.mesh);
     this.m = new THREE.Matrix4();
+    // Never shown or removed: keeps the ring shader compiled between rings.
+    const spare = new THREE.Mesh(new THREE.PlaneGeometry(), ringMaterial('#fff'));
+    spare.visible = false;
+    scene.add(spare);
   }
 
   /** The sliced-off piece topples away from the tower. */
@@ -29,8 +36,7 @@ export class Effects {
     const w = b.w / 2 + 0.03, d = b.d / 2 + 0.03, t = 0.09;
     const shape = new THREE.Shape().moveTo(-w - t, -d - t).lineTo(w + t, -d - t).lineTo(w + t, d + t).lineTo(-w - t, d + t);
     shape.holes.push(new THREE.Path().moveTo(-w, -d).lineTo(-w, d).lineTo(w, d).lineTo(w, -d));
-    const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshBasicMaterial({
-      color: color.clone().lerp(new THREE.Color('#fff'), 0.65), transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+    const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape), ringMaterial(color.clone().lerp(new THREE.Color('#fff'), 0.65)));
     mesh.rotation.x = -Math.PI / 2;
     mesh.position.set(b.x, y, b.z);
     this.scene.add(mesh);

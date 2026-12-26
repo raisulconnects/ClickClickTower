@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveDrop, pingPong, BASE, speedFor } from '../src/core.js';
+import { resolveDrop, pingPong, BASE, speedFor } from '../src/games/tower/core.js';
 const top = { x: 0, z: 0, w: 3, d: 3 };
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} != ${b}`);
 
